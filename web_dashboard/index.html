@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ShieldNet — Home WiFi Security</title>
+<meta name="description" content="ShieldNet: AI-powered home WiFi vulnerability tester and security dashboard."/>
+<link rel="stylesheet" href="styles.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+</head>
+<body>
+
+<div class="ambient-bg"><div class="orb"></div><div class="orb"></div><div class="orb"></div></div>
+
+<!-- Loader -->
+<div id="loader">
+  <div class="loader-icon">🛡️</div>
+  <div class="loader-title">SHIELDNET</div>
+  <div class="loader-subtitle">Home WiFi Vulnerability Tester</div>
+  <div class="loader-bar-track"><div class="loader-bar-fill"></div></div>
+  <div class="loader-status" id="loader-status">Initializing modules...</div>
+</div>
+
+<div class="app-root">
+
+<!-- Navbar -->
+<nav class="navbar">
+  <div class="nav-left">
+    <div class="nav-logo">🛡️</div>
+    <div>
+      <div class="nav-brand">SHIELDNET</div>
+      <div class="nav-version">HOME WIFI VULNERABILITY TESTER v2.0</div>
+    </div>
+  </div>
+  <div class="nav-right">
+    <div class="status-pill"><div class="status-dot"></div><span id="nav-status-text">SYSTEM ONLINE</span></div>
+    <button class="btn btn-ghost" onclick="downloadPDF()">⬇ PDF REPORT</button>
+    <button class="btn btn-primary" id="btn-scan" onclick="doScan(true)">⚡ SCAN NETWORK</button>
+  </div>
+</nav>
+
+<div class="page">
+
+  <!-- Metrics Row -->
+  <div class="metrics-grid">
+    <div class="metric-card score anim d1">
+      <span class="metric-icon">🛡️</span>
+      <div class="metric-value" id="metric-score">--</div>
+      <div class="metric-label">Security Score</div>
+      <div class="metric-detail" id="metric-score-detail">Awaiting scan...</div>
+    </div>
+    <div class="metric-card networks anim d2">
+      <span class="metric-icon">📡</span>
+      <div class="metric-value" id="metric-networks">--</div>
+      <div class="metric-label">Networks Found</div>
+      <div class="metric-detail">Nearby WiFi signals</div>
+    </div>
+    <div class="metric-card devices anim d3">
+      <span class="metric-icon">🔌</span>
+      <div class="metric-value" id="metric-devices">--</div>
+      <div class="metric-label">Connected Devices</div>
+      <div class="metric-detail" id="metric-devices-detail">On your network</div>
+    </div>
+    <div class="metric-card vulns anim d4">
+      <span class="metric-icon">⚠️</span>
+      <div class="metric-value" id="metric-vulns">--</div>
+      <div class="metric-label">Vulnerabilities</div>
+      <div class="metric-detail" id="metric-vulns-detail">Detected issues</div>
+    </div>
+  </div>
+
+  <!-- Row 1: Score Gauge + Networks -->
+  <div class="grid-2-1 anim d5">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Security Score Analysis</div>
+        <div class="panel-badge" id="score-badge">PENDING</div>
+      </div>
+      <div class="panel-body">
+        <div class="score-layout">
+          <div class="gauge-wrapper">
+            <svg id="gauge-svg" width="220" height="220" viewBox="0 0 220 230">
+              <g class="gauge-ticks"></g>
+              <circle class="gauge-track" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="14" stroke-linecap="round"/>
+              <circle class="gauge-glow" fill="none" stroke-width="14" stroke-linecap="round" style="opacity:0.25;filter:blur(6px)"/>
+              <circle class="gauge-arc" fill="none" stroke-width="14" stroke-linecap="round" style="transition:stroke-dasharray 1.2s ease"/>
+            </svg>
+            <div class="gauge-center">
+              <div class="gauge-number" id="gauge-number" style="color:var(--accent-amber)">--</div>
+              <div class="gauge-of">/100</div>
+              <div class="gauge-grade" id="gauge-grade-text" style="color:var(--accent-amber)">--</div>
+              <div class="gauge-label" id="gauge-label-text">SCANNING</div>
+            </div>
+          </div>
+          <div class="breakdown-list" id="breakdown-list">
+            <div class="empty-state"><p>Run scan for breakdown</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">WiFi Networks</div>
+        <div class="panel-badge" id="networks-badge">0</div>
+      </div>
+      <div class="panel-body" id="networks-list">
+        <div class="empty-state"><div class="empty-icon">📡</div><p>Click SCAN NETWORK to detect WiFi</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 2: Devices + Chart -->
+  <div class="grid-3 anim d6">
+    <div class="panel" style="grid-column:span 2">
+      <div class="panel-header">
+        <div class="panel-title">Connected Devices</div>
+        <div class="panel-badge" id="devices-badge">0 DEVICES</div>
+      </div>
+      <div class="panel-body" id="devices-list">
+        <div class="empty-state"><div class="empty-icon">🔌</div><p>No devices detected yet</p></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><div class="panel-title">Device Distribution</div></div>
+      <div class="panel-body" style="display:flex;align-items:center;justify-content:center;min-height:200px;">
+        <canvas id="device-chart" style="max-height:220px;"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 3: Vulns + AI -->
+  <div class="grid-2 anim d7">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Vulnerabilities Detected</div>
+        <div class="panel-badge" id="vulns-badge">0 FOUND</div>
+      </div>
+      <div class="panel-body" id="vulns-list">
+        <div class="empty-state"><div class="empty-icon">✅</div><p>No vulnerabilities found yet</p></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">AI Security Advisor</div>
+        <div class="panel-badge" id="ai-badge-count">0 TIPS</div>
+      </div>
+      <div class="panel-body" id="ai-list">
+        <div class="empty-state"><div class="empty-icon">🤖</div><p>AI analysis after scan</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <p>ShieldNet v2.0 — Home WiFi Vulnerability Tester · Built for security-conscious home users</p>
+  </footer>
+
+</div>
+</div>
+
+<div id="toast">Done</div>
+
+<script src="app.js"></script>
+</body>
+</html>
